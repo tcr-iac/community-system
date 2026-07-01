@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Edit Event{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5><i class="bi bi-pencil"></i> {{ event.event_name }}</h5>
+    <div>
+        <a href="{{ url_for('view_event', event_id=event.id) }}" class="btn btn-outline-info btn-sm">View</a>
+        <a href="{{ url_for('event_list') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+    </div>
+</div>
+
+<ul class="nav nav-tabs nav-sm mb-3">
+    <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#info">Info</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#costs">Costs ({{ cost_entries|length }})</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#distributions">Profit Distribution ({{ distributions|length }})</a></li>
+</ul>
+
+<div class="tab-content">
+    <!-- Basic Info -->
+    <div class="tab-pane fade show active" id="info">
+        <form method="POST">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-header py-2">Event Info</div>
+                        <div class="card-body">
+                            <div class="row g-2">
+                                <div class="col-8">
+                                    <label class="form-label small">Event Name *</label>
+                                    <input type="text" name="event_name" class="form-control form-control-sm" value="{{ event.event_name }}" required>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label small">Date *</label>
+                                    <input type="date" name="event_date" class="form-control form-control-sm" value="{{ event.event_date }}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Type</label>
+                                    <select name="event_type_id" class="form-select form-select-sm">
+                                        <option value="">--</option>
+                                        {% for t in event_types %}<option value="{{ t.id }}" {{ 'selected' if event.event_type_id == t.id }}>{{ t.name }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Organization</label>
+                                    <select name="organization_id" class="form-select form-select-sm">
+                                        <option value="">--</option>
+                                        {% for o in organizations %}<option value="{{ o.id }}" {{ 'selected' if event.organization_id == o.id }}>{{ o.name }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small">Location</label>
+                                    <input type="text" name="location" class="form-control form-control-sm" value="{{ event.location or '' }}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-header py-2">Coordinator & Status</div>
+                        <div class="card-body">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small">Coordinator</label>
+                                    <input type="text" name="coordinator_name" class="form-control form-control-sm" value="{{ event.coordinator_name or '' }}">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Phone</label>
+                                    <input type="tel" name="coordinator_phone" class="form-control form-control-sm" value="{{ event.coordinator_phone or '' }}">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Email</label>
+                                    <input type="email" name="coordinator_email" class="form-control form-control-sm" value="{{ event.coordinator_email or '' }}">
+                                </div>
+                                <div class="col-3">
+                                    <label class="form-label small">Expected</label>
+                                    <input type="number" name="expected_participants" class="form-control form-control-sm" value="{{ event.expected_participants }}">
+                                </div>
+                                <div class="col-3">
+                                    <label class="form-label small">Actual</label>
+                                    <input type="number" name="actual_participants" class="form-control form-control-sm" value="{{ event.actual_participants }}">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Status</label>
+                                    <select name="status" class="form-select form-select-sm">
+                                        <option value="In Progress" {{ 'selected' if event.status == 'In Progress' }}>In Progress</option>
+                                        <option value="Completed" {{ 'selected' if event.status == 'Completed' }}>Completed</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small">Notes</label>
+                                    <input type="text" name="notes" class="form-control form-control-sm" value="{{ event.notes or '' }}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save"></i> Save</button>
+        </form>
+    </div>
+    
+    <!-- Cost Entries -->
+    <div class="tab-pane fade" id="costs">
+        <div class="card mb-3">
+            <div class="card-header py-2 bg-success text-white">Add Cost Entry</div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('add_cost_entry', event_id=event.id) }}" class="row g-2">
+                    <div class="col-md-2">
+                        <label class="form-label small">Cost Type *</label>
+                        <select name="cost_type_name" class="form-select form-select-sm" required id="costTypeSelect">
+                            {% for ct in cost_types %}<option value="{{ ct.name }}" data-rate="{{ ct.default_rate }}">{{ ct.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Volunteer</label>
+                        <select name="volunteer_id" class="form-select form-select-sm" id="volSelect">
+                            <option value="">-- New --</option>
+                            {% for v in volunteers %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Name</label>
+                        <input type="text" name="volunteer_name" class="form-control form-control-sm" id="volName">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label small">Hours</label>
+                        <input type="number" name="hours" class="form-control form-control-sm" step="0.5" min="0" value="0" id="hoursInput">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label small">Rate/Hr</label>
+                        <input type="number" name="rate_per_hour" class="form-control form-control-sm" step="0.01" min="0" id="rateInput">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label small">Amount $</label>
+                        <input type="number" name="amount" class="form-control form-control-sm" step="0.01" min="0" id="amountInput">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Description</label>
+                        <input type="text" name="description" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-success btn-sm w-100"><i class="bi bi-plus"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header py-2">Cost Entries</div>
+            <div class="card-body p-0">
+                {% if cost_entries %}
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Type</th><th>Name</th><th>Hours</th><th>Rate</th><th>Amount</th><th>Desc</th><th></th></tr></thead>
+                    <tbody>
+                        {% for c in cost_entries %}
+                        <tr class="{{ 'table-success' if c.is_income else '' }}">
+                            <td>{{ c.cost_type_name }}</td>
+                            <td>{{ c.volunteer_name or '-' }}</td>
+                            <td>{{ c.hours }}</td>
+                            <td>${{ "%.2f"|format(c.rate_per_hour) }}</td>
+                            <td>${{ "%.2f"|format(c.amount) }}</td>
+                            <td>{{ c.description or '-' }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('delete_cost_entry', cost_id=c.id) }}" class="d-inline" onsubmit="return confirm('Delete?')">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="4"><strong>Totals</strong></td>
+                            <td><strong>${{ "%.2f"|format(event.total_income - event.total_expense) }}</strong></td>
+                            <td colspan="2">Income: ${{ "%.2f"|format(event.total_income) }} | Expense: ${{ "%.2f"|format(event.total_expense) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                {% else %}<p class="text-muted p-3 mb-0">No cost entries</p>{% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Profit Distribution -->
+    <div class="tab-pane fade" id="distributions">
+        <div class="card mb-3">
+            <div class="card-header py-2 bg-info text-white">Add Profit Distribution (Net Profit: ${{ "%.2f"|format(event.net_profit or 0) }})</div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('add_distribution', event_id=event.id) }}" class="row g-2">
+                    <div class="col-md-2">
+                        <label class="form-label small">Target Type *</label>
+                        <select name="target_type" class="form-select form-select-sm" required>
+                            <option value="General Fund">General Fund</option>
+                            <option value="Specific Target">Specific Target</option>
+                            <option value="Another Organization">Another Organization</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Target Name</label>
+                        <input type="text" name="target_name" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Organization</label>
+                        <select name="target_organization_id" class="form-select form-select-sm">
+                            <option value="">--</option>
+                            {% for o in organizations %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Percentage %</label>
+                        <input type="number" name="percentage" class="form-control form-control-sm" step="0.1" min="0" max="100">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Or Amount $</label>
+                        <input type="number" name="amount" class="form-control form-control-sm" step="0.01" min="0">
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-info btn-sm w-100"><i class="bi bi-plus"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header py-2">Distributions</div>
+            <div class="card-body p-0">
+                {% if distributions %}
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Target Type</th><th>Target Name</th><th>Organization</th><th>%</th><th>Amount</th><th></th></tr></thead>
+                    <tbody>
+                        {% for d in distributions %}
+                        <tr>
+                            <td>{{ d.target_type }}</td>
+                            <td>{{ d.target_name or '-' }}</td>
+                            <td>{{ d.org_name or '-' }}</td>
+                            <td>{{ d.percentage }}%</td>
+                            <td>${{ "%.2f"|format(d.amount) }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('delete_distribution', dist_id=d.id) }}" class="d-inline" onsubmit="return confirm('Delete?')">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}<p class="text-muted p-3 mb-0">No distributions</p>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('costTypeSelect').addEventListener('change', function() {
+    var rate = this.options[this.selectedIndex].dataset.rate;
+    document.getElementById('rateInput').value = rate || 0;
+});
+document.getElementById('volSelect').addEventListener('change', function() {
+    var sel = this.options[this.selectedIndex];
+    document.getElementById('volName').value = sel.value ? sel.text : '';
+});
+document.getElementById('hoursInput').addEventListener('input', calcAmount);
+document.getElementById('rateInput').addEventListener('input', calcAmount);
+function calcAmount() {
+    var h = parseFloat(document.getElementById('hoursInput').value) || 0;
+    var r = parseFloat(document.getElementById('rateInput').value) || 0;
+    if (h > 0 && r > 0) document.getElementById('amountInput').value = (h * r).toFixed(2);
+}
+// Set initial rate
+document.getElementById('costTypeSelect').dispatchEvent(new Event('change'));
+</script>
+{% endblock %}
